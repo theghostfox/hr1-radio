@@ -12,12 +12,4 @@ class RadioLogicTest {
             (0..4).map(StreamConfig::urlForReconnectAttempt)
         )
     }
-
-    @Test
-    fun `remaining minutes are rounded up and never zero`() {
-        assertEquals(15L, SleepTimer.remainingMinutes(900_000L, 0L))
-        assertEquals(15L, SleepTimer.remainingMinutes(900_000L, 1_000L))
-        assertEquals(1L, SleepTimer.remainingMinutes(900_000L, 899_000L))
-        assertEquals(1L, SleepTimer.remainingMinutes(900_000L, 950_000L))
-    }
 }

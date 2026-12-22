@@ -26,7 +26,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -154,8 +153,6 @@ class PlaybackService : MediaSessionService() {
             .setSessionActivity(sessionActivityPendingIntent)
             .setCallback(SessionCallback())
             .build()
-
-        observeSleepTimer(player)
     }
 
     /** Nach einem Stopp ist die Wiedergabeliste leer; die Play-Taste am Headset lädt dann wieder hr1. */
@@ -189,29 +186,6 @@ class PlaybackService : MediaSessionService() {
         ) {
             player.setMediaItem(StreamConfig.createMediaItem())
             player.prepare()
-        }
-    }
-
-    private fun observeSleepTimer(player: ExoPlayer) {
-        serviceScope.launch {
-            SleepTimer.endAtElapsedMs.collectLatest { endAtMs ->
-                if (endAtMs == null) return@collectLatest
-                try {
-                    while (true) {
-                        val remainingMs = endAtMs - SystemClock.elapsedRealtime()
-                        if (remainingMs <= FADE_OUT_MS) break
-                        delay(remainingMs - FADE_OUT_MS)
-                    }
-                    for (step in FADE_OUT_STEPS downTo 1) {
-                        player.volume = step.toFloat() / FADE_OUT_STEPS
-                        delay(FADE_OUT_MS / FADE_OUT_STEPS)
-                    }
-                    stopPlayback(player)
-                } finally {
-                    player.volume = 1f
-                }
-                SleepTimer.cancel()
-            }
         }
     }
 
@@ -284,7 +258,6 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
         cancelReconnect()
-        SleepTimer.cancel()
         serviceScope.cancel()
         mediaSession?.run {
             player.release()
@@ -303,7 +276,5 @@ class PlaybackService : MediaSessionService() {
         const val NETWORK_SETTLE_MS = 500L
         const val STABLE_PLAYBACK_MS = 10_000L
         const val MAX_PAUSE_FROM_BUFFER_MS = 5_000L
-        const val FADE_OUT_MS = 6_000L
-        const val FADE_OUT_STEPS = 30
     }
 }
