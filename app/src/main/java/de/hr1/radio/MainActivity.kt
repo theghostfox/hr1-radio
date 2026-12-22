@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,9 +42,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +74,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -221,6 +227,7 @@ private fun RadioScreen() {
             // Erst pause() setzen (playWhenReady = false bricht laufende Reconnects sofort ab),
             // dann stop() + clearMediaItems(), damit beim nächsten Start wieder echtes Live-Programm läuft
             errorMessage = null
+            SleepTimer.cancel()
             activeController.pause()
             activeController.stop()
             activeController.clearMediaItems()
@@ -370,7 +377,75 @@ private fun RadioScreen() {
                     color = if (errorMessage != null) Color(0xFFFFB74D) else Color.White.copy(alpha = 0.78f),
                     textAlign = TextAlign.Center
                 )
+
+                // Platz immer reservieren, damit der große Knopf beim Start nicht verrutscht
+                Box(
+                    modifier = Modifier.height(64.dp),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    if (isActive) {
+                        SleepTimerButton()
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SleepTimerButton() {
+    val endAtMs by SleepTimer.endAtElapsedMs.collectAsState()
+    var showDialog by remember { mutableStateOf(false) }
+    var nowMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+
+    LaunchedEffect(endAtMs) {
+        while (endAtMs != null) {
+            nowMs = SystemClock.elapsedRealtime()
+            delay(1_000L)
+        }
+    }
+
+    TextButton(onClick = { showDialog = true }) {
+        Text(
+            text = endAtMs?.let { "Stoppt in ${SleepTimer.remainingMinutes(it, nowMs)} Min." } ?: "Sleep-Timer",
+            fontSize = 16.sp,
+            color = Color.White.copy(alpha = 0.78f)
+        )
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Radio stoppen in …") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    SleepTimer.OPTIONS_MINUTES.forEach { minutes ->
+                        TextButton(
+                            onClick = {
+                                SleepTimer.start(minutes)
+                                showDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("$minutes Minuten", fontSize = 18.sp)
+                        }
+                    }
+                    if (endAtMs != null) {
+                        TextButton(
+                            onClick = {
+                                SleepTimer.cancel()
+                                showDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Timer ausschalten", fontSize = 18.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) { Text("Schließen") }
+            }
+        )
     }
 }

@@ -7,7 +7,10 @@ Ein einziger großer Knopf startet und stoppt den offiziellen Livestream von **h
 - **Ein einziger großer Start/Stopp-Knopf** mit haptischem Feedback, Doppelklick-Schutz und klarer Statusanzeige
 - **Hintergrundwiedergabe (`MediaSessionService`)** mit Sperrbildschirm- und Bluetooth-Steuerung
 - **Automatischer Audio-Fokus** (pausiert bei eingehenden Anrufen oder beim Abziehen von Kopfhörern)
-- **Automatische Wiederverbindung** mit gestaffeltem Backoff & Fallback-Streams (`high` → `128` → `low`)
+- **Automatische Wiederverbindung**: wartet bei Funklöchern bis zu 9 Minuten auf die Rückkehr des Netzes und versucht zuerst wieder den besten Stream, erst danach die Fallbacks (`high` → `128` → `low`)
+- **Immer live**: Nach einer längeren Pause geht es mit dem aktuellen Programm weiter, nicht mit dem alten Puffer
+- **Play-Taste am Bluetooth-Gerät** startet das Radio auch nach einem Stopp wieder
+- **Sleep-Timer** (15 bis 90 Minuten) mit sanftem Ausblenden, sichtbar während das Radio läuft
 - **Fertige GitHub Actions Pipeline** zum automatischen Bauen der installierbaren `.apk`
 
 ## Lokal bauen (Android Studio)
