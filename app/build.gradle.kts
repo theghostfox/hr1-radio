@@ -6,6 +6,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Fester Schlüssel aus den GitHub-Secrets. Ohne ihn wird der Debug-Key benutzt: Der ist auf den
+// GitHub-Runnern jedes Mal neu, solche APKs lassen sich nicht als Update installieren.
+val releaseKeystore = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }?.let { file(it) }?.takeIf { it.exists() }
+
 android {
     namespace = "de.hr1.radio"
     compileSdk = 35
@@ -22,6 +26,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -30,9 +45,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Signiert Release-APKs automatisch mit dem Debug-Key, falls kein eigener Keystore hinterlegt ist,
-            // damit die APK direkt auf dem Smartphone installierbar ist.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
         debug {
             applicationIdSuffix = ".debug"
